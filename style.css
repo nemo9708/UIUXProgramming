@@ -766,6 +766,53 @@ input.is-valid {
     margin-bottom: 10px;
 }
 
+.draft-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    border: 1px solid var(--border-line);
+    border-radius: 12px;
+    background-color: var(--bg-subtle);
+}
+
+.draft-banner:has(#draft-status:empty) {
+    display: none;
+}
+
+#draft-status {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.btn-secondary {
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: 1px solid var(--border-line);
+    border-radius: 8px;
+    background-color: var(--bg-surface);
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background-color: #ebe9ff;
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+body.dark .btn-secondary:hover:not(:disabled) {
+    background-color: #2f2c4d;
+    color: #ffffff;
+}
+
 /* ==========================================
    맞춤 알림 신청 및 구독 폼
    ========================================== */

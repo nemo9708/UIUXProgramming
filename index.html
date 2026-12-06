@@ -262,6 +262,13 @@
         <section id="flowSection" class="content-section">
             <h2>식재료 간편 등록 흐름</h2>
 
+            <div class="draft-banner" id="draftBanner">
+                <p id="draft-status" role="status"></p>
+                <button type="button" id="draft-discard" class="btn-secondary" hidden>
+                    처음부터 입력하기
+                </button>
+            </div>
+
             <!-- 진행 단계 표시기 -->
             <ol class="step-indicator" aria-label="등록 단계 진행률">
                 <li id="step-indicator-1" class="is-active" aria-current="step">1. 기본 정보</li>

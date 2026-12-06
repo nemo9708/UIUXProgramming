@@ -441,27 +441,26 @@ document.addEventListener("DOMContentLoaded", function () {
   const summaryExpireDate = document.querySelector("#summaryExpireDate");
   const completeMessage = document.querySelector("#completeMessage");
 
-  function goToStep(stepNumber) {
+  let currentStep = 1;
+
+  function goToStep(stepNumber, save = true) {
+    currentStep = stepNumber; // ◀ 현재 단계 기억
     stepPanels.forEach((panel, index) => {
-      const isCurrent = (index + 1) === stepNumber;
-      panel.hidden = !isCurrent;
-      panel.classList.toggle("is-active", isCurrent);
-      if (isCurrent) {
-        const heading = panel.querySelector("h3");
-        if (heading) heading.focus();
-      }
+        const isCurrent = (index + 1) === stepNumber;
+        panel.hidden = !isCurrent;
+        panel.classList.toggle("is-active", isCurrent);
     });
 
     stepIndicators.forEach((indicator, index) => {
-      const isCurrent = (index + 1) === stepNumber;
-      indicator.classList.toggle("is-active", isCurrent);
-      if (isCurrent) {
-        indicator.setAttribute("aria-current", "step");
-      } else {
-        indicator.removeAttribute("aria-current");
-      }
+        const isCurrent = (index + 1) === stepNumber;
+        indicator.classList.toggle("is-active", isCurrent);
     });
-  }
+
+    // 1~3단계 이동 시 임시 보관 (4단계 완료 화면은 저장 안 함)
+    if (save && stepNumber <= 3 && typeof saveDraft === "function") {
+        saveDraft();
+    }
+}
 
   function validateStep1() {
     if (!stepFoodName || !stepFoodCategory || !step1Error) return false;
@@ -568,6 +567,8 @@ document.addEventListener("DOMContentLoaded", function () {
         status: "storing"
       };
       foodList.unshift(newItem);
+
+      clearDraft(); // ◀ 최종 저장 성공 시 임시 보관값 삭제
       renderFoodList();
       goToStep(4);
     });
@@ -576,6 +577,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const btnResetFlow = document.querySelector("#btnResetFlow");
   if (btnResetFlow) {
     btnResetFlow.addEventListener("click", function () {
+      clearDraft();
       if (stepFoodName) {
         stepFoodName.value = "";
         stepFoodName.setAttribute("aria-invalid", "false");
@@ -873,6 +875,150 @@ document.addEventListener("DOMContentLoaded", function () {
       closeRecipeModal();
     }
   });
+
+  // ======================================================================
+  // 9. 13주차 신규 기능: 작성 상태 임시 보관 및 새로고침 복구
+  // ======================================================================
+  const draftKey = "fresh-fridge-draft-v1";
+  const draftStatus = document.querySelector("#draft-status");
+  const draftDiscard = document.querySelector("#draft-discard");
+  const flowSection = document.querySelector("#flowSection");
+
+  function getDraftValues() {
+    return {
+      foodName: stepFoodName ? stepFoodName.value : "",
+      category: stepFoodCategory ? stepFoodCategory.value : "",
+      storage: stepStorage ? stepStorage.value : "",
+      expireDate: stepExpireDate ? stepExpireDate.value : "",
+      alarm: stepAlarmCheck ? stepAlarmCheck.checked : true,
+      step: currentStep
+    };
+  }
+
+  function hasDraftInput(draft) {
+    return Boolean(
+      draft.foodName.trim() ||
+      draft.category ||
+      draft.storage ||
+      draft.expireDate ||
+      draft.alarm === false
+    );
+  }
+
+  function saveDraft() {
+    const draft = getDraftValues();
+    if (!hasDraftInput(draft)) {
+      clearDraft();
+      return;
+    }
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      const savedMessage = "작성 내용을 임시 보관했어요.";
+      if (draftStatus && draftStatus.textContent !== savedMessage) {
+        draftStatus.textContent = savedMessage;
+      }
+    } catch {
+      if (draftStatus) {
+        draftStatus.textContent =
+          "작성 내용을 임시 보관하지 못했어요. 새로고침하면 작성 내용이 사라질 수 있어요.";
+      }
+    }
+  }
+
+  function readDraft() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(draftKey));
+      if (!draft || typeof draft.foodName !== "string") return null;
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  function restoreDraft() {
+    const draft = readDraft();
+    if (!draft) return;
+
+    if (stepFoodName) stepFoodName.value = draft.foodName.slice(0, 30);
+    if (stepFoodCategory) stepFoodCategory.value = draft.category || "";
+    if (stepStorage) stepStorage.value = draft.storage || "";
+    if (stepExpireDate) stepExpireDate.value = draft.expireDate || "";
+    if (stepAlarmCheck) stepAlarmCheck.checked = draft.alarm !== false;
+
+    registrationData.foodName = stepFoodName ? stepFoodName.value.trim() : "";
+    registrationData.category = stepFoodCategory ? stepFoodCategory.value : "";
+    registrationData.storage = stepStorage ? stepStorage.value : "";
+    registrationData.expireDate = stepExpireDate ? stepExpireDate.value : "";
+    registrationData.alarm = stepAlarmCheck ? stepAlarmCheck.checked : true;
+
+    const validStep = Number.isInteger(draft.step) && draft.step >= 1 && draft.step <= 3
+      ? draft.step
+      : 1;
+    const isStep1Ready = Boolean(registrationData.foodName && registrationData.category);
+    const targetStep = isStep1Ready ? validStep : 1;
+
+    if (targetStep === 3) {
+      updateSummary();
+    }
+
+    goToStep(targetStep, false);
+    if (draftStatus) {
+    draftStatus.textContent = `'${registrationData.foodName}' 작성 내용을 불러왔어요. ${targetStep}단계부터 이어서 작성하세요.`;
+    }
+    if (draftDiscard) {
+      draftDiscard.hidden = false;
+    }
+  }
+
+  function clearDraft() {
+    try {
+      sessionStorage.removeItem(draftKey);
+    } catch { /* 저장소 접근 불가 예외 처리 */ }
+    if (draftDiscard) draftDiscard.hidden = true;
+    if (draftStatus) draftStatus.textContent = "";
+  }
+
+  if (draftDiscard) {
+    draftDiscard.addEventListener("click", function () {
+      clearDraft();
+      if (stepFoodName) {
+        stepFoodName.value = "";
+        stepFoodName.setAttribute("aria-invalid", "false");
+      }
+      if (stepFoodCategory) {
+        stepFoodCategory.value = "";
+        stepFoodCategory.setAttribute("aria-invalid", "false");
+      }
+      if (stepStorage) {
+        stepStorage.value = "";
+        stepStorage.setAttribute("aria-invalid", "false");
+      }
+      if (stepExpireDate) {
+        stepExpireDate.value = "";
+        stepExpireDate.setAttribute("aria-invalid", "false");
+      }
+      if (stepAlarmCheck) stepAlarmCheck.checked = true;
+      if (step1Error) step1Error.hidden = true;
+      if (step2Error) step2Error.hidden = true;
+
+      registrationData.foodName = "";
+      registrationData.category = "";
+      registrationData.storage = "";
+      registrationData.expireDate = "";
+      registrationData.alarm = true;
+
+      goToStep(1, false);
+      if (draftStatus) draftStatus.textContent = "처음부터 입력할 수 있어요.";
+      if (stepFoodName) stepFoodName.focus();
+    });
+  }
+
+  if (flowSection) {
+    flowSection.addEventListener("input", saveDraft);
+    flowSection.addEventListener("change", saveDraft);
+  }
+
+  restoreDraft();
 
   renderFoodList();
 });
