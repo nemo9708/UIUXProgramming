@@ -955,6 +955,22 @@ body.dark select[aria-invalid="true"] {
    반응형 미디어 쿼리 (768px 이하)
    ========================================== */
 @media (max-width: 768px) {
+    .content-section {
+        padding: 20px 16px;
+    }
+
+    .btn,
+    .dash-tab,
+    .card-actions .btn-consume-toggle,
+    .card-actions .btn-recipe-open,
+    .step-buttons button,
+    .subscribe-form button {
+        min-height: 44px;
+    }
+
+    .card-actions {
+        flex-direction: column;
+    }
 
     .primary-nav {
         display: none;

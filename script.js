@@ -785,9 +785,10 @@ document.addEventListener("DOMContentLoaded", function () {
     subscribeForm.addEventListener("submit", function (e) {
       e.preventDefault();
       const emailVal = emailInput.value.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-      if (emailVal === "") {
-        subscribeMessage.textContent = "⚠ 이메일을 입력한 뒤 신청해 주세요.";
+      if (emailVal === "" || !emailRegex.test(emailVal)) {
+        subscribeMessage.textContent = "⚠ 올바른 이메일 주소를 입력한 뒤 신청해 주세요 (예: example@email.com).";
         subscribeMessage.classList.remove("is-success");
         subscribeMessage.classList.add("is-error");
         emailInput.setAttribute("aria-invalid", "true");
@@ -799,8 +800,8 @@ document.addEventListener("DOMContentLoaded", function () {
       subscribeMessage.textContent = `✓ ${emailVal}님, '신선한 냉장고' 유통기한 알림 신청이 완료되었습니다.`;
       subscribeMessage.classList.remove("is-error");
       subscribeMessage.classList.add("is-success");
-      subscribeButton.textContent = "신청 완료";
-      subscribeButton.disabled = true;
+      subscribeButton.textContent = "다른 이메일로 다시 신청하기";
+      emailInput.value = "";
     });
   }
 
